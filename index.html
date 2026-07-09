@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyLiva Voice - AI Assistant</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- WebChat Library -->
+    <script src="https://cdn.botframework.com/botframework-webchat/latest/webchat.js"></script>
+
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at 50% 50%, #0f172a 0%, #020617 100%);
+            --accent-primary: #6366f1;
+            --accent-secondary: #06b6d4;
+            --accent-tertiary: #a855f7;
+            --glass-bg: rgba(15, 23, 42, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Layout Container */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            max-width: 1400px;
+            max-height: 850px;
+            background: rgba(15, 23, 42, 0.3);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Left Panel - Voice Controls */
+        .voice-panel {
+            width: 40%;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            border-right: 1px solid var(--glass-border);
+            background: rgba(30, 41, 59, 0.15);
+        }
+
+        .header {
+            text-align: center;
+            width: 100%;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .logo-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--accent-primary);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Visualizer Container */
+        .visualizer-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            width: 100%;
+        }
+
+        /* CSS Phone Mockup Frame */
+        .phone-device {
+            width: 270px;
+            height: 480px;
+            background: #020617;
+            border: 8px solid #334155;
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6),
+                inset 0 0 10px rgba(255, 255, 255, 0.1),
+                0 0 0 2px #475569;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 16px;
+            transition: all 0.5s ease;
+        }
+
+        /* Dynamic Island Notch */
+        .phone-notch {
+            width: 80px;
+            height: 20px;
+            background: #000;
+            border-radius: 10px;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        /* Phone Speaker */
+        .phone-speaker {
+            width: 40px;
+            height: 4px;
+            background: #1e293b;
+            border-radius: 2px;
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        /* Reflection Gloss on Screen */
+        .phone-device::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0) 60%);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* AI Avatar Container */
+        .avatar-container {
+            flex-grow: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-top: 20px;
+        }
+
+        /* Abstract Face Outline */
+        .avatar-face {
+            width: 140px;
+            height: 170px;
+            border: 1.5px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.05) 0%, rgba(0, 0, 0, 0) 80%);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.03);
+            transition: all 0.5s ease;
+        }
+
+        /* Face outline glow states */
+        .phone-device.idle .avatar-face {
+            border-color: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.1);
+        }
+
+        .phone-device.listening .avatar-face {
+            border-color: rgba(6, 182, 212, 0.35);
+            box-shadow: 0 0 35px rgba(6, 182, 212, 0.2);
+            background: radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.08) 0%, rgba(0, 0, 0, 0) 80%);
+        }
+
+        .phone-device.speaking .avatar-face {
+            border-color: rgba(168, 85, 247, 0.35);
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.2);
+            background: radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.08) 0%, rgba(0, 0, 0, 0) 80%);
+        }
+
+        /* Glowing Eyes */
+        .avatar-eyes {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 25px;
+            z-index: 2;
+        }
+
+        .eye {
+            width: 10px;
+            height: 10px;
+            background: #a5b4fc;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #6366f1, 0 0 20px rgba(99, 102, 241, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        /* Eye state changes */
+        .phone-device.listening .eye {
+            background: #22d3ee;
+            box-shadow: 0 0 12px #06b6d4, 0 0 24px rgba(6, 182, 212, 0.7);
+            transform: scale(1.1);
+        }
+
+        .phone-device.speaking .eye {
+            background: #f472b6;
+            box-shadow: 0 0 12px #a855f7, 0 0 24px rgba(168, 85, 247, 0.7);
+        }
+
+        /* Eye blink animation on idle */
+        .phone-device.idle .eye {
+            animation: blink 4s infinite ease-in-out;
+        }
+
+        @keyframes blink {
+
+            0%,
+            95%,
+            100% {
+                transform: scaleY(1);
+            }
+
+            97% {
+                transform: scaleY(0.1);
+            }
+        }
+
+        /* Glowing Voice/Mouth Waves (Equalizer) */
+        .avatar-mouth-wave {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 40px;
+            width: 100px;
+            z-index: 2;
+        }
+
+        .wave-bar {
+            width: 3px;
+            height: 4px;
+            background: var(--accent-primary);
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        /* Wave states */
+        /* Idle: Flat line with tiny movements */
+        .phone-device.idle .wave-bar {
+            background: #6366f1;
+            box-shadow: 0 0 5px rgba(99, 102, 241, 0.5);
+            animation: quiet-wave 1.5s infinite ease-in-out;
+        }
+
+        /* Listening: Expands as static waves */
+        .phone-device.listening .wave-bar {
+            background: #06b6d4;
+            box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+            height: 12px;
+            animation: listening-wave 1.2s infinite ease-in-out;
+        }
+
+        /* Speaking: Active dancing equalizer */
+        .phone-device.speaking .wave-bar {
+            background: linear-gradient(to top, #a855f7, #f472b6);
+            box-shadow: 0 0 8px rgba(244, 114, 182, 0.6);
+            animation: speaking-wave 0.8s infinite ease-in-out;
+        }
+
+        /* Animate height of individual wave bars differently to create random EQ look */
+        .wave-bar:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .wave-bar:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+
+        .wave-bar:nth-child(3) {
+            animation-delay: 0.5s;
+        }
+
+        .wave-bar:nth-child(4) {
+            animation-delay: 0.2s;
+        }
+
+        .wave-bar:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        .wave-bar:nth-child(6) {
+            animation-delay: 0.15s;
+        }
+
+        .wave-bar:nth-child(7) {
+            animation-delay: 0.35s;
+        }
+
+        /* Wave Animation Keyframes */
+        @keyframes quiet-wave {
+
+            0%,
+            100% {
+                height: 4px;
+            }
+
+            50% {
+                height: 8px;
+            }
+        }
+
+        @keyframes listening-wave {
+
+            0%,
+            100% {
+                height: 12px;
+                transform: scaleY(1);
+            }
+
+            50% {
+                height: 12px;
+                transform: scaleY(0.7);
+            }
+        }
+
+        @keyframes speaking-wave {
+
+            0%,
+            100% {
+                height: 6px;
+            }
+
+            50% {
+                height: 32px;
+            }
+        }
+
+        /* Listening Pulse (Radar Waves outside the face) */
+        .radar-wave {
+            position: absolute;
+            width: 150px;
+            height: 180px;
+            border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+            border: 2px solid var(--accent-secondary);
+            opacity: 0;
+            z-index: 1;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .phone-device.listening .radar-wave {
+            animation: radar 2s infinite linear;
+        }
+
+        @keyframes radar {
+            0% {
+                transform: scale(0.9);
+                opacity: 0.6;
+            }
+
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* Phone Bottom Panel */
+        .phone-bottom-ui {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            z-index: 6;
+            margin-bottom: 10px;
+        }
+
+        .status-container {
+            text-align: center;
+        }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .status-text.idle {
+            color: var(--accent-primary);
+        }
+
+        .status-text.listening {
+            color: var(--accent-secondary);
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+        }
+
+        .status-text.speaking {
+            color: var(--accent-tertiary);
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+        }
+
+        /* Button Grid Layout */
+        .phone-buttons {
+            display: flex;
+            gap: 10px;
+            width: 90%;
+            justify-content: center;
+        }
+
+        /* Mic Button */
+        #micButton {
+            flex: 2;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        #micButton:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+            transform: translateY(-2px);
+        }
+
+        #micButton.active {
+            background: var(--accent-secondary);
+            border-color: var(--accent-secondary);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        /* Stop Button */
+        #stopButton {
+            flex: 1;
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 25px;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        #stopButton:hover:not(:disabled) {
+            background: #ef4444;
+            color: #fff;
+            border-color: #ef4444;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+            transform: translateY(-2px);
+        }
+
+        #stopButton:disabled,
+        #stopButton.disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Suggestions Panel */
+        .suggestions-panel {
+            width: 100%;
+        }
+
+        .suggestions-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .suggestions-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-start;
+        }
+
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.4);
+            color: var(--text-main);
+            transform: scale(1.02);
+        }
+
+        /* Right Panel - Web Chat */
+        .chat-panel {
+            width: 60%;
+            height: 100%;
+            background: var(--glass-bg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #webchat {
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            body {
+                overflow: auto;
+                padding: 10px;
+            }
+
+            .app-container {
+                flex-direction: column;
+                height: 100%;
+                max-height: none;
+                border-radius: 16px;
+            }
+
+            .voice-panel {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--glass-border);
+                padding: 24px;
+                gap: 20px;
+            }
+
+            .visualizer-container {
+                margin: 20px 0;
+            }
+
+            .chat-panel {
+                width: 100%;
+                height: 500px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Left Panel: Voice Assistant controls -->
+        <div class="voice-panel">
+            <div class="header">
+                <div class="logo-container">
+                    <div class="logo-dot"></div>
+                    <h1>MyLiva Voice</h1>
+                </div>
+                <p>Intelligent AI Assistant Channel</p>
+            </div>
+
+            <div class="visualizer-container">
+                <!-- CSS Phone Mockup -->
+                <div id="phoneDevice" class="phone-device idle">
+                    <div class="phone-speaker"></div>
+                    <div class="phone-notch"></div>
+
+                    <div class="avatar-container">
+                        <div class="radar-wave"></div>
+                        <div class="avatar-face">
+                            <div class="avatar-eyes">
+                                <div class="eye"></div>
+                                <div class="eye"></div>
+                            </div>
+                            <div class="avatar-mouth-wave">
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="phone-bottom-ui">
+                        <div class="status-container">
+                            <div id="statusText" class="status-text idle">Online & Ready</div>
+                        </div>
+                        <div class="phone-buttons">
+                            <button id="micButton">🎤 Speak</button>
+                            <button id="stopButton" class="disabled" disabled>⏹ Stop</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="suggestions-panel">
+                <div class="suggestions-title">Try asking</div>
+                <div class="suggestions-list">
+                    <div class="suggestion-chip" onclick="sendSuggestion('store hours')">Store Hours</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('store locations')">Store Locations</div>
+                    <div class="suggestion-chip" onclick="sendSuggestion('purchase items')">Purchase Items</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Conversation Web Chat -->
+        <div class="chat-panel">
+            <div id="webchat"></div>
+        </div>
+    </div>
+
+    <!-- Configuration for Secrets -->
+    <script src="config.js"></script>
+    <script>
+        // Fallback to placeholder if config.js is not loaded
+        const secretKey = (typeof CONFIG !== 'undefined') ? CONFIG.DIRECT_LINE_SECRET : 'YOUR_DIRECT_LINE_SECRET';
+
+        const directLine = window.WebChat.createDirectLine({
+            secret: secretKey
+        });
+
+        // Custom style options to blend with our glassmorphic interface
+        const styleOptions = {
+            accent: '#818cf8',
+            backgroundColor: 'rgba(15, 23, 42, 0.4)',
+            cardEmphasisBackgroundColor: 'rgba(30, 41, 59, 0.5)',
+            bubbleBackground: 'rgba(30, 41, 59, 0.65)',
+            bubbleBorderColor: 'rgba(255, 255, 255, 0.08)',
+            bubbleBorderRadius: 16,
+            bubbleBorderWidth: 1,
+            bubbleTextColor: '#f1f5f9',
+
+            bubbleFromUserBackground: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+            bubbleFromUserBorderColor: 'rgba(99, 102, 241, 0.1)',
+            bubbleFromUserBorderRadius: 16,
+            bubbleFromUserBorderWidth: 1,
+            bubbleFromUserTextColor: '#ffffff',
+
+            sendBoxBackground: 'rgba(15, 23, 42, 0.75)',
+            sendBoxBorderBottom: 'none',
+            sendBoxBorderTop: '1px solid rgba(255, 255, 255, 0.1)',
+            sendBoxButtonColor: '#818cf8',
+            sendBoxButtonColorHover: '#a5b4fc',
+            sendBoxTextColor: '#f8fafc',
+            sendBoxPlaceholderColor: '#94a3b8',
+
+            rootHeight: '100%',
+            rootWidth: '100%',
+            primaryFont: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif"
+        };
+
+        window.WebChat.renderWebChat(
+            {
+                directLine: directLine,
+                userID: 'user',
+                styleOptions: styleOptions
+            },
+            document.getElementById('webchat')
+        );
+
+        // Send conversation greeting when connected (only once)
+        let conversationStarted = false;
+        directLine.connectionStatus$.subscribe(connectionStatus => {
+            if (connectionStatus === 2 && !conversationStarted) {
+                conversationStarted = true;
+                directLine.postActivity({
+                    from: { id: 'user', name: 'User', role: 'user' },
+                    type: 'event',
+                    name: 'startConversation',
+                    value: {}
+                }).subscribe(
+                    id => console.log('Sent startConversation event'),
+                    err => console.error('Failed to send startConversation event', err)
+                );
+            }
+        });
+
+        // Speech Recognition Setup
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        let recognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onresult = function (event) {
+                const transcript = event.results[0][0].transcript;
+
+                directLine.postActivity({
+                    from: { id: 'user' },
+                    type: 'message',
+                    text: transcript
+                }).subscribe();
+            };
+
+            recognition.onerror = function (event) {
+                console.error('Speech recognition error:', event.error);
+            };
+
+            recognition.onend = function () {
+                document.getElementById('micButton').innerHTML = '🎤 Speak';
+                document.getElementById('micButton').classList.remove('active');
+                if (phoneDevice.classList.contains('listening')) {
+                    setVisualizerState('idle');
+                }
+            };
+        } else {
+            console.warn('Speech Recognition API not supported in this browser.');
+        }
+
+        // Visualizer State Controller
+        const phoneDevice = document.getElementById('phoneDevice');
+        const statusText = document.getElementById('statusText');
+        const stopButton = document.getElementById('stopButton');
+
+        function setVisualizerState(state) {
+            phoneDevice.className = 'phone-device ' + state;
+            if (state === 'idle') {
+                statusText.innerText = 'Online & Ready';
+                statusText.className = 'status-text idle';
+                stopButton.disabled = true;
+                stopButton.classList.add('disabled');
+            } else if (state === 'listening') {
+                statusText.innerText = 'Listening...';
+                statusText.className = 'status-text listening';
+                stopButton.disabled = true;
+                stopButton.classList.add('disabled');
+            } else if (state === 'speaking') {
+                statusText.innerText = 'Speaking...';
+                statusText.className = 'status-text speaking';
+                stopButton.disabled = false;
+                stopButton.classList.remove('disabled');
+            }
+        }
+
+        // Suggestions Handler
+        function sendSuggestion(text) {
+            speechSynthesis.cancel();
+            speechQueue = [];
+            isSpeaking = false;
+            setVisualizerState('idle');
+
+            directLine.postActivity({
+                from: { id: 'user' },
+                type: 'message',
+                text: text
+            }).subscribe();
+        }
+
+        // Mic Button Click Listener
+        document
+            .getElementById('micButton')
+            .addEventListener('click', () => {
+                if (!recognition) {
+                    alert('Speech recognition is not supported in this browser. Please use Chrome, Edge, or Safari.');
+                    return;
+                }
+
+                // Toggle behavior: if already listening, abort
+                if (phoneDevice.classList.contains('listening')) {
+                    recognition.abort();
+                    return;
+                }
+
+                speechSynthesis.cancel();
+                speechQueue = [];
+                isSpeaking = false;
+                setVisualizerState('listening');
+
+                try {
+                    recognition.start();
+                    document.getElementById('micButton').innerHTML = '🎙 Stop Listening';
+                    document.getElementById('micButton').classList.add('active');
+                } catch (e) {
+                    console.error('Failed to start speech recognition:', e);
+                    setVisualizerState('idle');
+                }
+            });
+
+        // Stop Button Click Listener
+        stopButton.addEventListener('click', () => {
+            speechSynthesis.cancel();
+            speechQueue = [];
+            isSpeaking = false;
+            setVisualizerState('idle');
+        });
+
+        // Helper to strip markdown and rich text formatting for clean speech
+        function cleanTextForSpeech(text) {
+            if (!text) return '';
+            return text
+                // Remove markdown links but keep text: [label](url) -> label
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+                // Remove bold/italic markup
+                .replace(/(\*\*|__)(.*?)\1/g, '$2')
+                .replace(/(\*|_)(.*?)\1/g, '$2')
+                // Remove headers
+                .replace(/^#+\s+/gm, '')
+                // Remove bullet points/lists
+                .replace(/^\s*[-*+]\s+/gm, '')
+                // Remove numbered lists
+                .replace(/^\s*\d+\.\s+/gm, '')
+                // Remove inline code
+                .replace(/`([^`]+)`/g, '$1')
+                // Normalize spaces and newlines
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // Text-to-Speech Queue System
+        let speechQueue = [];
+        let isSpeaking = false;
+        const spokenActivities = new Set();
+
+        function processQueue() {
+            if (isSpeaking || speechQueue.length === 0) {
+                if (speechQueue.length === 0 && !isSpeaking) {
+                    setVisualizerState('idle');
+                }
+                return;
+            }
+
+            isSpeaking = true;
+            setVisualizerState('speaking');
+            const text = speechQueue.shift();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+
+            utterance.onend = () => {
+                isSpeaking = false;
+                if (speechQueue.length === 0) {
+                    setVisualizerState('idle');
+                } else {
+                    processQueue();
+                }
+            };
+
+            utterance.onerror = () => {
+                isSpeaking = false;
+                if (speechQueue.length === 0) {
+                    setVisualizerState('idle');
+                } else {
+                    processQueue();
+                }
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+        directLine.activity$.subscribe(activity => {
+            if (
+                activity.type === 'message' &&
+                activity.from &&
+                activity.from.id !== 'user' &&
+                activity.from.role !== 'user' &&
+                activity.text
+            ) {
+                const msgKey = activity.id || activity.text;
+                if (msgKey && !spokenActivities.has(msgKey)) {
+                    spokenActivities.add(msgKey);
+                    const cleanText = cleanTextForSpeech(activity.text);
+                    if (cleanText) {
+                        speechQueue.push(cleanText);
+                        processQueue();
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

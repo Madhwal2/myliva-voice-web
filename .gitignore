@@ -1,0 +1,9 @@
+# Environment variables / secrets
+.env
+config.js
+
+
+# Dependencies
+node_modules/
+dist/
+.DS_Store
